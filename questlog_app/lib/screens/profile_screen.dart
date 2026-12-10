@@ -4,8 +4,6 @@ import '../models/game.dart';
 import '../state/questlog_store.dart';
 import 'game_details_screen.dart';
 
-import '../state/questlog_store.dart';
-
 class ProfileScreen extends StatefulWidget {
   final VoidCallback? onLogout;
 
