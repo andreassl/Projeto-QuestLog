@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
+import 'search_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -16,7 +17,7 @@ class _MainShellState extends State<MainShell> {
 
   late final List<Widget> _pages = [
     const HomeScreen(),
-    const Center(child: Text('Buscar')),
+    const SearchScreen(),
     _buildProfilePage(),
   ];
 
