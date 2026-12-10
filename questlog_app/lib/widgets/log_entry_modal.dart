@@ -129,7 +129,17 @@ class _LogEntryModalState extends State<LogEntryModal> {
     final message = review.isEmpty
         ? 'Você deu $_rating estrelas para $game'
         : 'Você deu $_rating estrelas para $game: $review';
-    questLogStore.addActivity(Activity(message, 'agora mesmo', kOrange));
+    questLogStore.addLogEntry(
+      GameLogEntry(
+        gameTitle: game,
+        status: _selectedStatus,
+        platform: _selectedPlatform,
+        rating: _rating,
+        reviewText: review,
+        date: _selectedDate,
+      ),
+      Activity(message, 'agora mesmo', kOrange),
+    );
     Navigator.of(context).pop(true);
   }
 

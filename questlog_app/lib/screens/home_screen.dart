@@ -8,6 +8,7 @@ import '../widgets/app_logo.dart';
 import '../widgets/game_poster_card.dart';
 import '../widgets/log_entry_modal.dart';
 import '../widgets/section_header.dart';
+import 'game_details_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -86,7 +87,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 itemCount: trendingGames.length,
                 separatorBuilder: (context, index) => const SizedBox(width: 12),
                 itemBuilder: (context, index) {
-                  return GamePosterCard(game: trendingGames[index]);
+                  final game = trendingGames[index];
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => GameDetailsScreen(game: game),
+                      ),
+                    ),
+                    child: GamePosterCard(game: game),
+                  );
                 },
               ),
             ),

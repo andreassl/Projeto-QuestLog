@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../data/mock_data.dart';
 import '../models/game.dart';
-import '../widgets/log_entry_modal.dart';
+import 'game_details_screen.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -188,24 +188,11 @@ class _SearchScreenState extends State<SearchScreen> {
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text('${game.title} selecionado'),
-                behavior: SnackBarBehavior.floating,
-                backgroundColor: kCard,
-                duration: const Duration(seconds: 4),
-                action: SnackBarAction(
-                  label: 'Registrar',
-                  textColor: kOrange,
-                  onPressed: () =>
-                      showLogEntryModal(context, initialGame: game),
-                ),
-              ),
-            );
-        },
+        onTap: () => Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => GameDetailsScreen(game: game),
+          ),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(

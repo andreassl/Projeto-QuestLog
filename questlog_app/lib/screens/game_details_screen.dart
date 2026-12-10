@@ -17,12 +17,7 @@ class GameDetailsScreen extends StatelessWidget {
   static const Color _textMuted = Color(0xFF9CA3AF);
 
   void _openLogModal(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => LogEntryModal(),
-    );
+    showLogEntryModal(context, initialGame: game);
   }
 
   @override
