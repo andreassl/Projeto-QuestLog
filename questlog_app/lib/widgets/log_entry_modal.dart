@@ -3,12 +3,36 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../data/mock_data.dart';
 import '../models/activity.dart';
+import '../models/game.dart';
+import '../state/questlog_store.dart';
 
 class LogEntryModal extends StatefulWidget {
-  const LogEntryModal({super.key});
+  const LogEntryModal({super.key, this.initialGame});
+
+  final Game? initialGame;
 
   @override
   State<LogEntryModal> createState() => _LogEntryModalState();
+}
+
+Future<void> showLogEntryModal(
+  BuildContext context, {
+  Game? initialGame,
+}) async {
+  final saved = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => LogEntryModal(initialGame: initialGame),
+  );
+
+  if (saved != true || !context.mounted) return;
+
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      const SnackBar(content: Text('Registro salvo com sucesso!')),
+    );
 }
 
 class _LogEntryModalState extends State<LogEntryModal> {
@@ -23,6 +47,13 @@ class _LogEntryModalState extends State<LogEntryModal> {
   String _selectedPlatform = _platforms.first;
   DateTime _selectedDate = DateTime.now();
   int _rating = 0;
+  String? _ratingError;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedGame = widget.initialGame?.title;
+  }
 
   @override
   void dispose() {
@@ -89,14 +120,28 @@ class _LogEntryModalState extends State<LogEntryModal> {
 
     final game = _selectedGame;
     if (game == null) return;
+    if (_rating == 0) {
+      setState(() => _ratingError = 'Escolha uma nota de 1 a 5 estrelas');
+      return;
+    }
 
-    Navigator.of(context).pop(
-      Activity('Você deu $_rating estrelas para $game', 'agora mesmo', kOrange),
-    );
+    final review = _reviewController.text.trim();
+    final message = review.isEmpty
+        ? 'Você deu $_rating estrelas para $game'
+        : 'Você deu $_rating estrelas para $game: $review';
+    questLogStore.addActivity(Activity(message, 'agora mesmo', kOrange));
+    Navigator.of(context).pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
+    final availableGames = [...trendingGames];
+    final initialGame = widget.initialGame;
+    if (initialGame != null &&
+        !availableGames.any((game) => game.title == initialGame.title)) {
+      availableGames.add(initialGame);
+    }
+
     return Container(
       decoration: const BoxDecoration(
         color: kCard,
@@ -142,7 +187,7 @@ class _LogEntryModalState extends State<LogEntryModal> {
                   decoration: _fieldDecoration('Escolher jogo'),
                   hint: const Text('Selecione um jogo'),
                   items: [
-                    for (final game in trendingGames)
+                    for (final game in availableGames)
                       DropdownMenuItem(
                         value: game.title,
                         child: Text(game.title),
@@ -258,7 +303,10 @@ class _LogEntryModalState extends State<LogEntryModal> {
                     return IconButton(
                       tooltip:
                           '$starNumber ${starNumber == 1 ? 'estrela' : 'estrelas'}',
-                      onPressed: () => setState(() => _rating = starNumber),
+                      onPressed: () => setState(() {
+                        _rating = starNumber;
+                        _ratingError = null;
+                      }),
                       icon: Icon(
                         isSelected ? Icons.star : Icons.star_border,
                         color: isSelected ? kOrange : kTextMuted,
@@ -267,6 +315,13 @@ class _LogEntryModalState extends State<LogEntryModal> {
                     );
                   }),
                 ),
+                if (_ratingError != null)
+                  Center(
+                    child: Text(
+                      _ratingError!,
+                      style: const TextStyle(color: Colors.redAccent),
+                    ),
+                  ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _reviewController,
@@ -285,7 +340,7 @@ class _LogEntryModalState extends State<LogEntryModal> {
                   child: ElevatedButton(
                     onPressed: _saveEntry,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: kBlue,
+                      backgroundColor: kOrange,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
@@ -293,7 +348,7 @@ class _LogEntryModalState extends State<LogEntryModal> {
                       ),
                     ),
                     child: const Text(
-                      'Salvar Registro',
+                      'Salvar',
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),

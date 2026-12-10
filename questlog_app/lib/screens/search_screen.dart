@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../data/mock_data.dart';
 import '../models/game.dart';
+import '../widgets/log_entry_modal.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -195,7 +196,13 @@ class _SearchScreenState extends State<SearchScreen> {
                 content: Text('${game.title} selecionado'),
                 behavior: SnackBarBehavior.floating,
                 backgroundColor: kCard,
-                duration: const Duration(seconds: 2),
+                duration: const Duration(seconds: 4),
+                action: SnackBarAction(
+                  label: 'Registrar',
+                  textColor: kOrange,
+                  onPressed: () =>
+                      showLogEntryModal(context, initialGame: game),
+                ),
               ),
             );
         },
