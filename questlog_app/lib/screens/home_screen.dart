@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 import '../data/mock_data.dart';
-import '../models/activity.dart';
+import '../state/questlog_store.dart';
 import '../widgets/activity_card.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/game_poster_card.dart';
@@ -17,21 +17,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final List<Activity> _activities = List.of(activities);
-
-  Future<void> _openLogEntryModal() async {
-    final activity = await showModalBottomSheet<Activity>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => const LogEntryModal(),
-    );
-
-    if (activity != null && mounted) {
-      setState(() => _activities.insert(0, activity));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -81,7 +66,11 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 18),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: ActivityCard(items: _activities),
+              child: ListenableBuilder(
+                listenable: questLogStore,
+                builder: (context, _) =>
+                    ActivityCard(items: questLogStore.activities),
+              ),
             ),
             const SizedBox(height: 18),
             const Padding(
@@ -105,7 +94,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _openLogEntryModal,
+        onPressed: () => showLogEntryModal(context),
         backgroundColor: kOrange,
         foregroundColor: Colors.white,
         tooltip: 'Registrar jogo',
