@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 import 'home_screen.dart';
+import 'login_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -13,11 +14,42 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _selectedIndex = 0;
 
-  static const _pages = <Widget>[
-    HomeScreen(),
-    Center(child: Text('Buscar')),
-    Center(child: Text('Perfil')),
+  late final List<Widget> _pages = [
+    const HomeScreen(),
+    const Center(child: Text('Buscar')),
+    _buildProfilePage(),
   ];
+
+  void _logout() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
+    );
+  }
+
+  Widget _buildProfilePage() {
+    return Scaffold(
+      backgroundColor: kBg,
+      body: SafeArea(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.person_outline, size: 64, color: kTextMuted),
+              const SizedBox(height: 16),
+              const Text('Perfil', style: TextStyle(fontSize: 24)),
+              const SizedBox(height: 24),
+              OutlinedButton.icon(
+                onPressed: _logout,
+                icon: const Icon(Icons.logout),
+                label: const Text('Sair'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,10 +74,7 @@ class _MainShellState extends State<MainShell> {
               icon: Icon(Icons.home_outlined),
               label: 'Início',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.search),
-              label: 'Buscar',
-            ),
+            BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Buscar'),
             BottomNavigationBarItem(
               icon: Icon(Icons.person_outline),
               label: 'Perfil',

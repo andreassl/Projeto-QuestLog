@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'screens/main_shell.dart';
 import 'core/app_theme.dart';
+import 'screens/login_screen.dart';
 
 void main() {
   runApp(const QuestLogApp());
@@ -16,7 +16,7 @@ class QuestLogApp extends StatelessWidget {
       title: 'QuestLog',
       debugShowCheckedModeBanner: false,
       theme: appTheme,
-      home: const MainShell(),
+      home: const LoginScreen(),
     );
   }
 }
