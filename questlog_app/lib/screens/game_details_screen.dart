@@ -16,8 +16,13 @@ class GameDetailsScreen extends StatelessWidget {
   static const Color _accentBlue = Color(0xFF38BDF8);
   static const Color _textMuted = Color(0xFF9CA3AF);
 
+<<<<<<< Updated upstream
   void _openLogModal(BuildContext context) {
     showLogEntryModal(context, initialGame: game);
+=======
+ void _openLogModal(BuildContext context) {
+    showLogEntryModal(context);
+>>>>>>> Stashed changes
   }
 
   @override

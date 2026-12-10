@@ -11,13 +11,140 @@ import '../widgets/section_header.dart';
 import 'game_details_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    this.onOpenSearch,
+    this.onOpenProfile,
+  });
+
+  final VoidCallback? onOpenSearch;
+  final VoidCallback? onOpenProfile;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  void _showAllActivitiesModal(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF181B22),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.65,
+            minChildSize: 0.4,
+            maxChildSize: 0.9,
+            builder: (_, scrollController) {
+              return Column(
+                children: [
+                  const SizedBox(height: 10),
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: kBorder,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 12, 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Todas as atividades',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          icon: const Icon(Icons.close, color: kTextMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(color: kBorder, height: 1),
+                  Expanded(
+                    child: ListenableBuilder(
+                      listenable: questLogStore,
+                      builder: (context, _) {
+                        final items = questLogStore.activities;
+                        if (items.isEmpty) {
+                          return const Center(
+                            child: Text(
+                              'Nenhuma atividade registrada ainda.',
+                              style: TextStyle(color: kTextMuted),
+                            ),
+                          );
+                        }
+                        return ListView.separated(
+                          controller: scrollController,
+                          padding: const EdgeInsets.all(16),
+                          itemCount: items.length,
+                          separatorBuilder: (_, __) =>
+                              const Divider(color: kBorder, height: 20),
+                          itemBuilder: (_, index) {
+                            final activity = items[index];
+                            return Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor: activity.avatarColor,
+                                  child: const Icon(
+                                    Icons.person,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        activity.message,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        activity.time,
+                                        style: const TextStyle(
+                                          color: kTextMuted,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -32,15 +159,18 @@ class _HomeScreenState extends State<HomeScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const AppLogo(),
-                  Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: kOrange, width: 2),
-                    ),
-                    child: const CircleAvatar(
-                      radius: 18,
-                      backgroundImage: AssetImage('assets/images/lulu.jpg'),
+                  GestureDetector(
+                    onTap: widget.onOpenProfile,
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: kOrange, width: 2),
+                      ),
+                      child: const CircleAvatar(
+                        radius: 18,
+                        backgroundImage: AssetImage('assets/images/lulu.jpg'),
+                      ),
                     ),
                   ),
                 ],
@@ -69,14 +199,23 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: ListenableBuilder(
                 listenable: questLogStore,
-                builder: (context, _) =>
-                    ActivityCard(items: questLogStore.activities),
+                builder: (context, _) => GestureDetector(
+                  onTap: () => _showAllActivitiesModal(context),
+                  child: ActivityCard(items: questLogStore.activities),
+                ),
               ),
             ),
             const SizedBox(height: 18),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: SectionHeader(title: 'Em alta agora', action: 'Explorar'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: widget.onOpenSearch,
+                child: const SectionHeader(
+                  title: 'Em alta agora',
+                  action: 'Explorar',
+                ),
+              ),
             ),
             const SizedBox(height: 12),
             SizedBox(

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-// Se você já tiver a LoginScreen criada, descomente a linha abaixo:
-// import 'login_screen.dart';
+import '../models/game.dart';
+import '../state/questlog_store.dart';
+import 'game_details_screen.dart';
 
 import '../state/questlog_store.dart';
 
@@ -15,7 +16,6 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  // Paleta seguindo o tema escuro do QuestLog
   static const Color _bgDark = Color(0xFF0F1115);
   static const Color _cardDark = Color(0xFF181B22);
   static const Color _borderDark = Color(0xFF262B36);
@@ -23,7 +23,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   static const Color _accentBlue = Color(0xFF38BDF8);
   static const Color _textMuted = Color(0xFF9CA3AF);
 
-  // Catálogo local para trocar o Top 4 Favoritos
   final List<_ProfileGame> _catalog = const [
     _ProfileGame(
       title: 'Elden Ring',
@@ -96,24 +95,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       reviewText:
           'Direção de arte incrível e combate por turnos super dinâmico.',
       date: 'Há 1 semana',
-    ),
-  ];
-
-  final List<_ProfileGame> _backlog = [
-    const _ProfileGame(
-      title: 'Blue Prince',
-      genre: 'Puzzle • PC',
-      gradient: [Color(0xFF0369A1), Color(0xFF0F172A)],
-    ),
-    const _ProfileGame(
-      title: 'Persona 5 Royal',
-      genre: 'JRPG • PC',
-      gradient: [Color(0xFFB91C1C), Color(0xFF18181B)],
-    ),
-    const _ProfileGame(
-      title: 'Hollow Knight',
-      genre: 'Metroidvania • Switch',
-      gradient: [Color(0xFF1E3A8A), Color(0xFF0F172A)],
     ),
   ];
 
@@ -225,27 +206,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               onPressed: () {
                 Navigator.of(dialogContext).pop();
-
-                if (widget.onLogout != null) {
-                  widget.onLogout!();
-                  return;
-                }
-
-                // Se você já tiver a LoginScreen, descomente o bloco abaixo
-                // e o import lá no topo do arquivo:
-                //
-                // Navigator.of(context).pushAndRemoveUntil(
-                //   MaterialPageRoute(builder: (_) => const LoginScreen()),
-                //   (route) => false,
-                // );
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Logout acionado! Conecte à LoginScreen no onLogout.',
-                    ),
-                  ),
-                );
+                widget.onLogout?.call();
               },
               child: const Text('Sair'),
             ),
@@ -346,23 +307,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _removeFromBacklog(int index) {
-    final removedGame = _backlog[index];
-    setState(() {
-      _backlog.removeAt(index);
-    });
+  void _removeFromBacklog(Game game) {
+    questLogStore.toggleBacklog(game);
 
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('${removedGame.title} removido do backlog'),
+        content: Text('${game.title} removido do backlog'),
         action: SnackBarAction(
           label: 'Desfazer',
           textColor: _accentOrange,
           onPressed: () {
-            setState(() {
-              _backlog.insert(index, removedGame);
-            });
+            if (!questLogStore.isInBacklog(game.title)) {
+              questLogStore.toggleBacklog(game);
+            }
           },
         ),
       ),
@@ -374,54 +332,61 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       backgroundColor: _bgDark,
       body: SafeArea(
-        child: DefaultTabController(
-          length: 3,
-          child: NestedScrollView(
-            headerSliverBuilder: (context, innerBoxIsScrolled) {
-              return [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildProfileHeader(),
-                        const SizedBox(height: 18),
-                        _buildStatsRow(),
-                        const SizedBox(height: 22),
-                        _buildTopFavoritesSection(),
-                      ],
+        child: ListenableBuilder(
+          listenable: questLogStore,
+          builder: (context, _) {
+            final backlogGames = questLogStore.backlog;
+
+            return DefaultTabController(
+              length: 3,
+              child: NestedScrollView(
+                headerSliverBuilder: (context, innerBoxIsScrolled) {
+                  return [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildProfileHeader(),
+                            const SizedBox(height: 18),
+                            _buildStatsRow(backlogGames.length),
+                            const SizedBox(height: 22),
+                            _buildTopFavoritesSection(),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _TabBarDelegate(
-                    backgroundColor: _bgDark,
-                    tabBar: const TabBar(
-                      indicatorColor: _accentOrange,
-                      indicatorWeight: 2.5,
-                      labelColor: Colors.white,
-                      unselectedLabelColor: _textMuted,
-                      dividerColor: _borderDark,
-                      tabs: [
-                        Tab(text: 'Reviews'),
-                        Tab(text: 'Backlog'),
-                        Tab(text: 'Listas'),
-                      ],
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _TabBarDelegate(
+                        backgroundColor: _bgDark,
+                        tabBar: const TabBar(
+                          indicatorColor: _accentOrange,
+                          indicatorWeight: 2.5,
+                          labelColor: Colors.white,
+                          unselectedLabelColor: _textMuted,
+                          dividerColor: _borderDark,
+                          tabs: [
+                            Tab(text: 'Reviews'),
+                            Tab(text: 'Backlog'),
+                            Tab(text: 'Listas'),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                  ];
+                },
+                body: TabBarView(
+                  children: [
+                    _buildReviewsTab(),
+                    _buildBacklogTab(backlogGames),
+                    _buildListsTab(),
+                  ],
                 ),
-              ];
-            },
-            body: TabBarView(
-              children: [
-                _buildReviewsTab(),
-                _buildBacklogTab(),
-                _buildListsTab(),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -431,8 +396,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Se quiser usar sua foto local, troque o child por:
-        // backgroundImage: AssetImage('assets/images/lulu.jpg'),
         Container(
           padding: const EdgeInsets.all(2.5),
           decoration: const BoxDecoration(
@@ -443,8 +406,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           child: const CircleAvatar(
             radius: 32,
-            backgroundColor: _cardDark,
-            child: Icon(Icons.person, color: Colors.white, size: 34),
+            backgroundImage: AssetImage('assets/images/lulu.jpg'),
           ),
         ),
         const SizedBox(width: 14),
@@ -490,7 +452,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildStatsRow() {
+  Widget _buildStatsRow(int backlogCount) {
     return Row(
       children: [
         Expanded(
@@ -505,7 +467,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Expanded(
           child: _StatCard(
             label: 'Backlog',
-            value: '${_backlog.length}',
+            value: '$backlogCount',
             icon: Icons.bookmark_outline,
             iconColor: _accentBlue,
           ),
@@ -709,78 +671,87 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildBacklogTab() {
-    if (_backlog.isEmpty) {
+  Widget _buildBacklogTab(List<Game> backlogGames) {
+    if (backlogGames.isEmpty) {
       return const Center(
-        child: Text(
-          'Seu backlog está zerado! 🎉',
-          style: TextStyle(color: _textMuted),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 32),
+          child: Text(
+            'Seu backlog está vazio.\nToque em qualquer jogo e clique em "Backlog" para salvar aqui.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: _textMuted, height: 1.4),
+          ),
         ),
       );
     }
 
     return ListView.separated(
       padding: const EdgeInsets.all(16),
-      itemCount: _backlog.length,
+      itemCount: backlogGames.length,
       separatorBuilder: (_, __) => const SizedBox(height: 10),
       itemBuilder: (_, index) {
-        final game = _backlog[index];
-        return Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: _cardDark,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: _borderDark),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 56,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: game.gradient,
+        final game = backlogGames[index];
+        return GestureDetector(
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => GameDetailsScreen(game: game),
+              ),
+            );
+          },
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: _cardDark,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _borderDark),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: game.color,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.sports_esports,
+                    color: Colors.white70,
+                    size: 20,
                   ),
                 ),
-                child: const Icon(
-                  Icons.sports_esports,
-                  color: Colors.white70,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      game.title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        game.title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      game.genre,
-                      style: const TextStyle(color: _textMuted, fontSize: 12),
-                    ),
-                  ],
+                      const SizedBox(height: 3),
+                      Text(
+                        game.trending ? 'Em alta no QuestLog' : 'Salvo para jogar',
+                        style: const TextStyle(color: _textMuted, fontSize: 12),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              IconButton(
-                onPressed: () => _removeFromBacklog(index),
-                tooltip: 'Remover do backlog',
-                icon: const Icon(
-                  Icons.delete_outline,
-                  color: _textMuted,
+                IconButton(
+                  onPressed: () => _removeFromBacklog(game),
+                  tooltip: 'Remover do backlog',
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    color: _textMuted,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
