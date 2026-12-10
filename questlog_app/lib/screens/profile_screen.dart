@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 // Se você já tiver a LoginScreen criada, descomente a linha abaixo:
 // import 'login_screen.dart';
 
+import '../state/questlog_store.dart';
+
 class ProfileScreen extends StatefulWidget {
   final VoidCallback? onLogout;
 
@@ -140,16 +142,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     _topFavorites = _catalog.take(4).toList();
+    questLogStore.addListener(_onQuestLogChanged);
   }
 
-  int get _finishedCount => _reviews
+  @override
+  void dispose() {
+    questLogStore.removeListener(_onQuestLogChanged);
+    super.dispose();
+  }
+
+  void _onQuestLogChanged() {
+    if (mounted) setState(() {});
+  }
+
+  int get _finishedCount => _allReviews
       .where((r) => r.status == 'Zerado' || r.status == 'Platinado')
       .length;
 
+  List<_UserReview> get _allReviews => [
+    for (final entry in questLogStore.logEntries)
+      _UserReview(
+        gameTitle: entry.gameTitle,
+        rating: entry.rating,
+        status: entry.status,
+        platform: entry.platform,
+        reviewText: entry.reviewText,
+        date: _formatReviewDate(entry.date),
+      ),
+    ..._reviews,
+  ];
+
   double get _averageRating {
-    if (_reviews.isEmpty) return 0.0;
-    final total = _reviews.fold<int>(0, (sum, r) => sum + r.rating);
-    return total / _reviews.length;
+    final reviews = _allReviews;
+    if (reviews.isEmpty) return 0.0;
+    final total = reviews.fold<int>(0, (sum, r) => sum + r.rating);
+    return total / reviews.length;
+  }
+
+  String _formatReviewDate(DateTime date) {
+    final now = DateTime.now();
+    if (date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day) {
+      return 'Hoje';
+    }
+
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    return '$day/$month/${date.year}';
   }
 
   void _confirmLogout() {
@@ -575,7 +615,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildReviewsTab() {
-    if (_reviews.isEmpty) {
+    final reviews = _allReviews;
+    if (reviews.isEmpty) {
       return const Center(
         child: Text(
           'Nenhuma review registrada ainda.',
@@ -586,10 +627,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return ListView.separated(
       padding: const EdgeInsets.all(16),
-      itemCount: _reviews.length,
+      itemCount: reviews.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (_, index) {
-        final review = _reviews[index];
+        final review = reviews[index];
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
