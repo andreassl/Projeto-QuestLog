@@ -4,6 +4,7 @@ import '../core/app_theme.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
 import 'search_screen.dart';
+import 'profile_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -15,10 +16,10 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _selectedIndex = 0;
 
-  late final List<Widget> _pages = [
+  late final List<Widget> _screens = [
     const HomeScreen(),
     const SearchScreen(),
-    _buildProfilePage(),
+    ProfileScreen(onLogout: _logout),
   ];
 
   void _logout() {
@@ -55,7 +56,7 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _selectedIndex, children: _pages),
+      body: IndexedStack(index: _selectedIndex, children: _screens),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: kBg,
