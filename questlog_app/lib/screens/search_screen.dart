@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../data/mock_data.dart';
 import '../models/game.dart';
+import '../widgets/game_cover.dart';
 import 'game_details_screen.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -22,13 +23,6 @@ class _SearchScreenState extends State<SearchScreen> {
     'Estratégia',
   ];
 
-  static const _gameCategories = <String, Set<String>>{
-    'Hades II': {'RPG', 'Ação', 'Indie'},
-    'Blue Prince': {'Indie', 'Aventura', 'Estratégia'},
-    'Neva': {'Indie', 'Aventura'},
-    'Clair Obscur': {'RPG', 'Aventura'},
-  };
-
   final _searchController = TextEditingController();
   String _selectedCategory = 'Todos';
   String _query = '';
@@ -36,13 +30,12 @@ class _SearchScreenState extends State<SearchScreen> {
   List<Game> get _filteredGames {
     final normalizedQuery = _query.trim().toLowerCase();
 
-    return trendingGames.where((game) {
-      final matchesQuery = game.title.toLowerCase().contains(normalizedQuery);
+    return allGames.where((game) {
+      final matchesQuery =
+          game.title.toLowerCase().contains(normalizedQuery) ||
+          game.studio.toLowerCase().contains(normalizedQuery);
       final matchesCategory =
-          _selectedCategory == 'Todos' ||
-          (_gameCategories[game.title] ?? const <String>{}).contains(
-            _selectedCategory,
-          );
+          _selectedCategory == 'Todos' || game.genre == _selectedCategory;
       return matchesQuery && matchesCategory;
     }).toList();
   }
@@ -83,7 +76,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 onChanged: (value) => setState(() => _query = value),
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: 'Buscar jogos...',
+                  hintText: 'Buscar jogos ou estúdios...',
                   hintStyle: const TextStyle(color: kTextMuted),
                   prefixIcon: const Icon(Icons.search, color: kTextMuted),
                   suffixIcon: _query.isEmpty
@@ -181,8 +174,6 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _buildGameCard(BuildContext context, Game game) {
-    final categories = _gameCategories[game.title] ?? const <String>{};
-
     return Material(
       color: kCard,
       borderRadius: BorderRadius.circular(14),
@@ -197,17 +188,12 @@ class _SearchScreenState extends State<SearchScreen> {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              Container(
-                width: 68,
-                height: 84,
-                decoration: BoxDecoration(
-                  color: game.color,
+              SizedBox(
+                width: 64,
+                height: 88,
+                child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.videogame_asset_outlined,
-                  color: Colors.white70,
-                  size: 30,
+                  child: GameCover(game: game, iconSize: 28),
                 ),
               ),
               const SizedBox(width: 14),
@@ -224,19 +210,29 @@ class _SearchScreenState extends State<SearchScreen> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${game.studio} • ${game.releaseYear}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: kTextMuted, fontSize: 12),
+                    ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
-                      children: categories
-                          .map((category) => _CategoryLabel(category: category))
-                          .toList(),
+                      children: [
+                        _CategoryLabel(category: game.genre),
+                        _CategoryLabel(
+                          category: '★ ${game.rating.toStringAsFixed(1)}',
+                        ),
+                      ],
                     ),
                     if (game.trending) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       const Row(
                         children: [
-                          Icon(Icons.trending_up, size: 16, color: kBlue),
+                          Icon(Icons.trending_up, size: 15, color: kBlue),
                           SizedBox(width: 4),
                           Text(
                             'Em alta',

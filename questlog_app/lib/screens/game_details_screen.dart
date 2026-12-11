@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../models/activity.dart';
 import '../models/game.dart';
+import '../models/user_profile.dart';
 import '../state/questlog_store.dart';
+import '../widgets/game_cover.dart';
 import '../widgets/log_entry_modal.dart';
 
 class GameDetailsScreen extends StatelessWidget {
@@ -20,29 +23,121 @@ class GameDetailsScreen extends StatelessWidget {
     showLogEntryModal(context, initialGame: game);
   }
 
+  void _openAddToListSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _cardDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+            child: ListenableBuilder(
+              listenable: questLogStore,
+              builder: (context, _) {
+                final lists = questLogStore.customLists;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Salvar "${game.title}" em lista',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (lists.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Text(
+                          'Você ainda não tem listas. Crie uma na aba Perfil > Listas.',
+                          style: TextStyle(color: _textMuted),
+                        ),
+                      )
+                    else
+                      Flexible(
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: lists.length,
+                          separatorBuilder: (context, index) =>
+                              const Divider(color: _borderDark, height: 1),
+                          itemBuilder: (context, index) {
+                            final list = lists[index];
+                            final contains = list.gameTitles.contains(
+                              game.title,
+                            );
+                            return CheckboxListTile(
+                              contentPadding: EdgeInsets.zero,
+                              activeColor: _accentOrange,
+                              checkColor: Colors.white,
+                              secondary: Icon(list.icon, color: _accentBlue),
+                              title: Text(
+                                list.title,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${list.gameTitles.length} jogos',
+                                style: const TextStyle(
+                                  color: _textMuted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              value: contains,
+                              onChanged: (_) {
+                                if (list.id != null) {
+                                  questLogStore.toggleGameInList(
+                                    list.id!,
+                                    game.title,
+                                  );
+                                }
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final info = _getMetadata(game.title);
+    final communityReviews = _getCommunityReviews(game.title);
 
     return Scaffold(
       backgroundColor: _bgDark,
       body: CustomScrollView(
         slivers: [
-          _buildHeroAppBar(context, info),
+          _buildHeroAppBar(context),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildHeaderInfo(info),
+                  _buildHeaderInfo(),
                   const SizedBox(height: 18),
                   _buildActionButtons(context),
                   const SizedBox(height: 24),
                   _buildSectionTitle('Sinopse'),
                   const SizedBox(height: 8),
                   Text(
-                    info.synopsis,
+                    game.synopsis,
                     style: const TextStyle(
                       color: Color(0xFFD1D5DB),
                       fontSize: 14,
@@ -55,7 +150,7 @@ class GameDetailsScreen extends StatelessWidget {
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: info.platforms
+                    children: game.platforms
                         .map(
                           (platform) => Container(
                             padding: const EdgeInsets.symmetric(
@@ -80,9 +175,34 @@ class GameDetailsScreen extends StatelessWidget {
                         .toList(),
                   ),
                   const SizedBox(height: 26),
-                  _buildSectionTitle('Reviews da comunidade'),
-                  const SizedBox(height: 12),
-                  ...info.communityReviews.map(_buildReviewCard),
+                  ListenableBuilder(
+                    listenable: questLogStore,
+                    builder: (context, _) {
+                      final myReviews = questLogStore.reviewsForGame(game.title);
+                      final profile = questLogStore.userProfile;
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (myReviews.isNotEmpty) ...[
+                            _buildSectionTitle('Suas reviews'),
+                            const SizedBox(height: 12),
+                            ...myReviews.map(
+                              (entry) => _buildUserReviewCard(
+                                context,
+                                entry,
+                                profile,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                          ],
+                          _buildSectionTitle('Reviews da comunidade'),
+                          const SizedBox(height: 12),
+                          ...communityReviews.map(_buildReviewCard),
+                        ],
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
@@ -92,7 +212,7 @@ class GameDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeroAppBar(BuildContext context, _GameDetailsInfo info) {
+  Widget _buildHeroAppBar(BuildContext context) {
     return SliverAppBar(
       expandedHeight: 240,
       pinned: true,
@@ -107,6 +227,19 @@ class GameDetailsScreen extends StatelessWidget {
           ),
         ),
       ),
+      actions: [
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: CircleAvatar(
+            backgroundColor: Colors.black.withAlpha(130),
+            child: IconButton(
+              tooltip: 'Adicionar a uma lista',
+              icon: const Icon(Icons.playlist_add, color: Colors.white),
+              onPressed: () => _openAddToListSheet(context),
+            ),
+          ),
+        ),
+      ],
       flexibleSpace: FlexibleSpaceBar(
         background: Container(
           decoration: BoxDecoration(
@@ -130,7 +263,6 @@ class GameDetailsScreen extends StatelessWidget {
                     width: 102,
                     height: 142,
                     decoration: BoxDecoration(
-                      color: game.color,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: Colors.white.withAlpha(45),
@@ -143,10 +275,9 @@ class GameDetailsScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: const Icon(
-                      Icons.sports_esports_rounded,
-                      color: Colors.white70,
-                      size: 42,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(11),
+                      child: GameCover(game: game, iconSize: 40),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -189,7 +320,7 @@ class GameDetailsScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '${info.studio} • ${info.releaseYear}',
+                          '${game.studio} • ${game.releaseYear}',
                           style: const TextStyle(
                             color: Color(0xFFD1D5DB),
                             fontSize: 13,
@@ -207,7 +338,7 @@ class GameDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeaderInfo(_GameDetailsInfo info) {
+  Widget _buildHeaderInfo() {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
       decoration: BoxDecoration(
@@ -221,21 +352,21 @@ class GameDetailsScreen extends StatelessWidget {
           _MetricItem(
             icon: Icons.star_rounded,
             iconColor: _accentOrange,
-            value: info.averageRating.toStringAsFixed(1),
+            value: game.rating.toStringAsFixed(1),
             label: 'Nota média',
           ),
           Container(width: 1, height: 28, color: _borderDark),
           _MetricItem(
             icon: Icons.category_outlined,
             iconColor: _accentBlue,
-            value: info.genre,
+            value: game.genre,
             label: 'Gênero',
           ),
           Container(width: 1, height: 28, color: _borderDark),
           _MetricItem(
             icon: Icons.calendar_today_outlined,
             iconColor: _textMuted,
-            value: '${info.releaseYear}',
+            value: '${game.releaseYear}',
             label: 'Lançamento',
           ),
         ],
@@ -288,8 +419,9 @@ class GameDetailsScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () {
-                    questLogStore.toggleBacklog(game);
+                  onPressed: () async {
+                    await questLogStore.toggleBacklog(game);
+                    if (!context.mounted) return;
                     final nowSaved = questLogStore.isInBacklog(game.title);
                     ScaffoldMessenger.of(context).clearSnackBars();
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -326,6 +458,96 @@ class GameDetailsScreen extends StatelessWidget {
         color: Colors.white,
         fontSize: 16,
         fontWeight: FontWeight.bold,
+      ),
+    );
+  }
+
+  Widget _buildUserReviewCard(
+    BuildContext context,
+    GameLogEntry entry,
+    UserProfile profile,
+  ) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _cardDark,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _accentOrange.withAlpha(110)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              ProfileAvatar(
+                avatarId: profile.avatarId,
+                avatarPath: profile.avatarPath,
+                radius: 15,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      profile.name,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
+                    ),
+                    Text(
+                      '${entry.status} • ${entry.platform}',
+                      style: const TextStyle(color: _textMuted, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              Row(
+                children: List.generate(
+                  5,
+                  (i) => Icon(
+                    i < entry.rating
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
+                    size: 15,
+                    color: i < entry.rating ? _accentOrange : _textMuted,
+                  ),
+                ),
+              ),
+              if (entry.id != null)
+                IconButton(
+                  tooltip: 'Excluir review',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    questLogStore.deleteLogEntry(entry.id!);
+                    ScaffoldMessenger.of(context).clearSnackBars();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Review removida')),
+                    );
+                  },
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    size: 18,
+                    color: _textMuted,
+                  ),
+                ),
+            ],
+          ),
+          if (entry.reviewText.trim().isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              entry.reviewText,
+              style: const TextStyle(
+                color: Color(0xFFD1D5DB),
+                fontSize: 13,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -395,106 +617,48 @@ class GameDetailsScreen extends StatelessWidget {
     );
   }
 
-  _GameDetailsInfo _getMetadata(String title) {
+  List<_CommunityReview> _getCommunityReviews(String title) {
     final lower = title.toLowerCase();
-
     if (lower.contains('hades')) {
-      return const _GameDetailsInfo(
-        studio: 'Supergiant Games',
-        releaseYear: 2025,
-        genre: 'Roguelike',
-        averageRating: 4.8,
-        synopsis:
-            'Lute além do Submundo usando magia sombria para enfrentar o Titã do Tempo nesta sequência direta do premiado roguelike de ação.',
-        platforms: ['PC', 'Nintendo Switch'],
-        communityReviews: [
-          _CommunityReview(
-            author: 'Alice',
-            rating: 5,
-            comment: 'Sistema de combate impecável e trilha sonora viciante.',
-          ),
-          _CommunityReview(
-            author: 'Guilherme',
-            rating: 5,
-            comment: 'Mais conteúdo e variedade de builds que o primeiro jogo.',
-          ),
-        ],
-      );
-    }
-
-    if (lower.contains('elden')) {
-      return const _GameDetailsInfo(
-        studio: 'FromSoftware',
-        releaseYear: 2022,
-        genre: 'RPG de Ação',
-        averageRating: 4.9,
-        synopsis:
-            'Explore as Terras Intermédias em um mundo aberto vasto e desafiador para restaurar o Anel Prístino e se tornar um Lorde Prístino.',
-        platforms: ['PC', 'PlayStation', 'Xbox'],
-        communityReviews: [
-          _CommunityReview(
-            author: 'André',
-            rating: 5,
-            comment: 'A sensação de descoberta desse mapa é insuperável.',
-          ),
-        ],
-      );
-    }
-
-    if (lower.contains('clair')) {
-      return const _GameDetailsInfo(
-        studio: 'Sandfall Interactive',
-        releaseYear: 2025,
-        genre: 'RPG',
-        averageRating: 4.7,
-        synopsis:
-            'Lidere os membros da Expedição 33 em uma jornada desesperada para destruir a Artífice antes que ela pinte a morte mais uma vez.',
-        platforms: ['PC', 'PlayStation', 'Xbox'],
-        communityReviews: [
-          _CommunityReview(
-            author: 'Robin',
-            rating: 5,
-            comment: 'Combate por turnos com parry em tempo real é genial.',
-          ),
-        ],
-      );
-    }
-
-    if (lower.contains('blue prince')) {
-      return const _GameDetailsInfo(
-        studio: 'Dogubomb',
-        releaseYear: 2025,
-        genre: 'Puzzle',
-        averageRating: 4.6,
-        synopsis:
-            'Desvende os segredos de uma mansão cujos cômodos mudam de lugar a cada dia enquanto você tenta alcançar o misterioso Quarto 46.',
-        platforms: ['PC', 'PlayStation', 'Xbox'],
-        communityReviews: [
-          _CommunityReview(
-            author: 'Marcus',
-            rating: 4,
-            comment: 'Cada tentativa revela uma pista nova, vicia demais.',
-          ),
-        ],
-      );
-    }
-
-    return _GameDetailsInfo(
-      studio: 'Catálogo QuestLog',
-      releaseYear: 2025,
-      genre: 'Aventura',
-      averageRating: 4.5,
-      synopsis:
-          'Acompanhe seu progresso, salve no backlog e compartilhe sua avaliação de $title com seus amigos no QuestLog.',
-      platforms: const ['PC', 'PlayStation', 'Xbox', 'Switch'],
-      communityReviews: const [
+      return const [
         _CommunityReview(
-          author: 'Comunidade QuestLog',
+          author: 'Alice',
           rating: 5,
-          comment: 'Ótimo título para registrar no diário e discutir com a galera.',
+          comment: 'Sistema de combate impecável e trilha sonora viciante.',
         ),
-      ],
-    );
+        _CommunityReview(
+          author: 'Guilherme',
+          rating: 5,
+          comment: 'Mais conteúdo e variedade de builds que o primeiro jogo.',
+        ),
+      ];
+    }
+    if (lower.contains('elden')) {
+      return const [
+        _CommunityReview(
+          author: 'André',
+          rating: 5,
+          comment: 'A sensação de descoberta desse mapa é insuperável.',
+        ),
+      ];
+    }
+    if (lower.contains('clair')) {
+      return const [
+        _CommunityReview(
+          author: 'Robin',
+          rating: 5,
+          comment: 'Combate por turnos com parry em tempo real é genial.',
+        ),
+      ];
+    }
+    return [
+      _CommunityReview(
+        author: 'Comunidade QuestLog',
+        rating: 5,
+        comment:
+            '$title é um ótimo título para registrar no diário e discutir com a galera.',
+      ),
+    ];
   }
 }
 
@@ -541,26 +705,6 @@ class _MetricItem extends StatelessWidget {
       ],
     );
   }
-}
-
-class _GameDetailsInfo {
-  final String studio;
-  final int releaseYear;
-  final String genre;
-  final double averageRating;
-  final String synopsis;
-  final List<String> platforms;
-  final List<_CommunityReview> communityReviews;
-
-  const _GameDetailsInfo({
-    required this.studio,
-    required this.releaseYear,
-    required this.genre,
-    required this.averageRating,
-    required this.synopsis,
-    required this.platforms,
-    required this.communityReviews,
-  });
 }
 
 class _CommunityReview {

@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'core/app_theme.dart';
 import 'screens/login_screen.dart';
+import 'screens/main_shell.dart';
+import 'state/questlog_store.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await questLogStore.init();
   runApp(const QuestLogApp());
 }
 
@@ -16,7 +20,7 @@ class QuestLogApp extends StatelessWidget {
       title: 'QuestLog',
       debugShowCheckedModeBanner: false,
       theme: appTheme,
-      home: const LoginScreen(),
+      home: questLogStore.isLoggedIn ? const MainShell() : const LoginScreen(),
     );
   }
 }

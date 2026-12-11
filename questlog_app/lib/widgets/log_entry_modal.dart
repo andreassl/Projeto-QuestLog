@@ -115,7 +115,7 @@ class _LogEntryModalState extends State<LogEntryModal> {
     );
   }
 
-  void _saveEntry() {
+  Future<void> _saveEntry() async {
     if (!_formKey.currentState!.validate()) return;
 
     final game = _selectedGame;
@@ -126,10 +126,12 @@ class _LogEntryModalState extends State<LogEntryModal> {
     }
 
     final review = _reviewController.text.trim();
+    final starLabel = _rating == 1 ? 'estrela' : 'estrelas';
     final message = review.isEmpty
-        ? 'Você deu $_rating estrelas para $game'
-        : 'Você deu $_rating estrelas para $game: $review';
-    questLogStore.addLogEntry(
+        ? 'Você deu $_rating $starLabel para $game'
+        : 'Você deu $_rating $starLabel para $game: $review';
+
+    await questLogStore.addLogEntry(
       GameLogEntry(
         gameTitle: game,
         status: _selectedStatus,
@@ -140,16 +142,19 @@ class _LogEntryModalState extends State<LogEntryModal> {
       ),
       Activity(message, 'agora mesmo', kOrange),
     );
+
+    if (!mounted) return;
     Navigator.of(context).pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
-    final availableGames = [...trendingGames];
+    final availableGames = [...allGames]
+      ..sort((a, b) => a.title.compareTo(b.title));
     final initialGame = widget.initialGame;
     if (initialGame != null &&
         !availableGames.any((game) => game.title == initialGame.title)) {
-      availableGames.add(initialGame);
+      availableGames.insert(0, initialGame);
     }
 
     return Container(
@@ -200,7 +205,10 @@ class _LogEntryModalState extends State<LogEntryModal> {
                     for (final game in availableGames)
                       DropdownMenuItem(
                         value: game.title,
-                        child: Text(game.title),
+                        child: Text(
+                          game.title,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                   ],
                   validator: (value) =>

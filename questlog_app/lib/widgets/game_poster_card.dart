@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/game.dart';
 import '../screens/game_details_screen.dart';
+import 'game_cover.dart';
 
 class GamePosterCard extends StatelessWidget {
   const GamePosterCard({super.key, required this.game});
@@ -27,12 +28,13 @@ class GamePosterCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              ColoredBox(color: game.color),
+              GameCover(game: game, showFallbackIcon: false),
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
+                    stops: [0.45, 1.0],
                     colors: [Colors.transparent, Colors.black87],
                   ),
                 ),
@@ -66,12 +68,13 @@ class GamePosterCard extends StatelessWidget {
                 bottom: 8,
                 child: Text(
                   game.title,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    height: 1.15,
                   ),
                 ),
               ),

@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 import '../data/mock_data.dart';
+import '../models/user_profile.dart';
 import '../state/questlog_store.dart';
 import '../widgets/activity_card.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/game_poster_card.dart';
 import '../widgets/log_entry_modal.dart';
 import '../widgets/section_header.dart';
-import 'game_details_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -90,9 +90,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           controller: scrollController,
                           padding: const EdgeInsets.all(16),
                           itemCount: items.length,
-                          separatorBuilder: (_, __) =>
+                          separatorBuilder: (context, index) =>
                               const Divider(color: kBorder, height: 20),
-                          itemBuilder: (_, index) {
+                          itemBuilder: (context, index) {
                             final activity = items[index];
                             return Row(
                               children: [
@@ -153,46 +153,61 @@ class _HomeScreenState extends State<HomeScreen> {
         child: ListView(
           padding: const EdgeInsets.symmetric(vertical: 16),
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const AppLogo(),
-                  GestureDetector(
-                    onTap: widget.onOpenProfile,
-                    child: Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: kOrange, width: 2),
-                      ),
-                      child: const CircleAvatar(
-                        radius: 18,
-                        backgroundImage: AssetImage('assets/images/lulu.jpg'),
+            ListenableBuilder(
+              listenable: questLogStore,
+              builder: (context, _) {
+                final profile = questLogStore.userProfile;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const AppLogo(),
+                          GestureDetector(
+                            onTap: widget.onOpenProfile,
+                            child: Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: kOrange, width: 2),
+                              ),
+                              child: ProfileAvatar(
+                                avatarId: profile.avatarId,
+                                avatarPath: profile.avatarPath,
+                                radius: 18,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 28),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Bem-vindo, Luis Fernando!',
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w500),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Jogou bastante Rocket League, né?',
-                    style: TextStyle(color: kTextMuted, fontSize: 14),
-                  ),
-                ],
-              ),
+                    const SizedBox(height: 28),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Bem-vindo, ${profile.name}!',
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Jogou bastante Rocket League, né?',
+                            style: TextStyle(color: kTextMuted, fontSize: 14),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 18),
             Padding(
@@ -226,16 +241,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 itemCount: trendingGames.length,
                 separatorBuilder: (context, index) => const SizedBox(width: 12),
                 itemBuilder: (context, index) {
-                  final game = trendingGames[index];
-                  return GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => Navigator.of(context).push<void>(
-                      MaterialPageRoute<void>(
-                        builder: (_) => GameDetailsScreen(game: game),
-                      ),
-                    ),
-                    child: GamePosterCard(game: game),
-                  );
+                  return GamePosterCard(game: trendingGames[index]);
                 },
               ),
             ),

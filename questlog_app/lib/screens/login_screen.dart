@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
+import '../state/questlog_store.dart';
 import 'main_shell.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -13,6 +14,16 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
+
+  @override
+  void initState() {
+    super.initState();
+    final savedUser = questLogStore.sessionEmail;
+    if (savedUser != null && savedUser.isNotEmpty) {
+      _usernameController.text = savedUser;
+    }
+  }
 
   @override
   void dispose() {
@@ -21,9 +32,9 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _signIn() {
-    if (_usernameController.text.trim().isEmpty ||
-        _passwordController.text.isEmpty) {
+  Future<void> _signIn() async {
+    final username = _usernameController.text.trim();
+    if (username.isEmpty || _passwordController.text.isEmpty) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -33,6 +44,9 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       return;
     }
+
+    await questLogStore.login(username);
+    if (!mounted) return;
 
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const MainShell()),
@@ -97,11 +111,24 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextFormField(
                         controller: _passwordController,
                         textAlign: TextAlign.center,
-                        obscureText: true,
+                        obscureText: _obscurePassword,
                         textInputAction: TextInputAction.done,
                         autofillHints: const [AutofillHints.password],
                         onFieldSubmitted: (_) => _signIn(),
-                        decoration: _inputDecoration('Password'),
+                        decoration: _inputDecoration('Password').copyWith(
+                          suffixIcon: IconButton(
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              color: Colors.white70,
+                              size: 20,
+                            ),
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 16),
                       TextButton(
